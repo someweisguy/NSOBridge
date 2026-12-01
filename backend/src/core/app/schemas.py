@@ -19,7 +19,10 @@ class AppSchema(BaseModel):
         for field_name in self.model_fields:
             value: Any = getattr(self, field_name)
             if isinstance(value, datetime):
-                value: datetime = value.replace(tzinfo=timezone.utc)
+                if value.tzinfo is None:
+                    value: datetime = value.replace(tzinfo=timezone.utc)
+                else:
+                    value: datetime = value.astimezone(timezone.utc)
                 setattr(self, field_name, value)
         return self
 
@@ -87,7 +90,9 @@ class AboutDataServerSchema(ServerSchema):
     """
 
     process: datetime | None
-    server: datetime = Field(default_factory=datetime.now, init=False)
+    server: datetime = Field(
+        default_factory=lambda: datetime.now(timezone.utc), init=False
+    )
 
 
 class AboutDataClientSchema(ClientSchema):
