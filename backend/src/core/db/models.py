@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from math import floor
 from typing import TYPE_CHECKING, Any, Iterable, final, override
 from uuid import UUID  # noqa: TC003 - Make SQLAlchemy happy.
 
-from sqlalchemy import inspect
+from sqlalchemy import DateTime, Float, inspect
 from sqlalchemy.ext.asyncio import AsyncAttrs, AsyncSession, async_object_session
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
-from sqlalchemy.types import Integer, TypeDecorator, TypeEngine
+from sqlalchemy.types import TypeDecorator, TypeEngine
 
 from core.app import Memento
 
@@ -22,28 +22,55 @@ if TYPE_CHECKING:
     from core.app import CacheKey
 
 
-class _TimedeltaAsMilliseconds(TypeDecorator[Integer]):
-    """Converts integer number of milliseconds to a Python timedelta object.
+class _TimedeltaAsMilliseconds(TypeDecorator):
+    """Convert a number of milliseconds to a Python timedelta object and vice versa."""
 
-    This class is used for converting values to and from the model database.
-    """
-
-    impl: TypeEngine[Any] | type[TypeEngine[Any]] = Integer
-    cache_ok: bool | None = True
+    impl: TypeEngine[Any] | type[TypeEngine[Any]] = Float
+    cache_ok = True
 
     @override
-    def process_bind_param(self, value: Any | None, dialect: Dialect) -> Any:
+    def process_bind_param(
+        self, value: timedelta | None, dialect: Dialect
+    ) -> float | None:
         if value is not None:
-            if not isinstance(value, timedelta):
-                raise TypeError()
             return floor(value.total_seconds() * 1000)
         return value
 
     @override
-    def process_result_value(self, value: Any | None, dialect: Dialect) -> Any | None:
-        if not isinstance(value, (float, int)):
-            raise TypeError()
-        return timedelta(milliseconds=value)
+    def process_result_value(
+        self, value: float | None, dialect: Dialect
+    ) -> timedelta | None:
+        if value is not None:
+            value: timedelta = timedelta(milliseconds=value)
+        return value
+
+
+class _DatetimeAsUTC(TypeDecorator):
+    """Stores timezone-aware datetimes as UTC and returns them as UTC-aware."""
+
+    impl: TypeEngine[Any] | type[TypeEngine[Any]] = DateTime
+    cache_ok = True
+
+    @override
+    def process_bind_param(
+        self, value: datetime | None, dialect: Dialect
+    ) -> datetime | None:
+        if value is None:
+            return None
+        if value.tzinfo is None:
+            raise ValueError('All datetime objects must be timezone-aware')
+        value: datetime = value.astimezone(timezone.utc)
+        return value
+
+    @override
+    def process_result_value(
+        self, value: datetime | None, dialect: Dialect
+    ) -> datetime | None:
+        if value is None:
+            return None
+        if value.tzinfo is None:
+            return value.replace(tzinfo=timezone.utc)
+        return value.astimezone(timezone.utc)
 
 
 class BaseSQLModel(DeclarativeBase, AsyncAttrs):
@@ -59,7 +86,10 @@ class BaseSQLModel(DeclarativeBase, AsyncAttrs):
     """The model's UUID; its primary key."""
 
     __abstract__: bool = True
-    __type_annotation_map__: dict = {timedelta: _TimedeltaAsMilliseconds}
+    __type_annotation_map__: dict = {
+        timedelta: _TimedeltaAsMilliseconds,
+        datetime: _DatetimeAsUTC,
+    }
 
     def __eq__(self, other: object) -> bool:
         """Compare this object for equality.
