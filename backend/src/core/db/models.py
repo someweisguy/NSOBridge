@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 from math import floor
-from typing import TYPE_CHECKING, Any, Iterable, final, override
+from typing import TYPE_CHECKING, Iterable, final, override
 from uuid import UUID  # noqa: TC003 - Make SQLAlchemy happy.
 
-from sqlalchemy import DateTime, Float, inspect
+from sqlalchemy import Float, String, inspect
 from sqlalchemy.ext.asyncio import AsyncAttrs, AsyncSession, async_object_session
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.types import TypeDecorator, TypeEngine
@@ -25,7 +25,7 @@ if TYPE_CHECKING:
 class _TimedeltaAsMilliseconds(TypeDecorator):
     """Convert a number of milliseconds to a Python timedelta object and vice versa."""
 
-    impl: TypeEngine[Any] | type[TypeEngine[Any]] = Float
+    impl: TypeEngine | type[TypeEngine] = Float
     cache_ok = True
 
     @override
@@ -48,29 +48,24 @@ class _TimedeltaAsMilliseconds(TypeDecorator):
 class _DatetimeAsUTC(TypeDecorator):
     """Stores timezone-aware datetimes as UTC and returns them as UTC-aware."""
 
-    impl: TypeEngine[Any] | type[TypeEngine[Any]] = DateTime
+    impl: TypeEngine | type[TypeEngine] = String
     cache_ok = True
 
     @override
     def process_bind_param(
         self, value: datetime | None, dialect: Dialect
-    ) -> datetime | None:
+    ) -> str | None:
         if value is None:
             return None
-        if value.tzinfo is None:
-            raise ValueError('All datetime objects must be timezone-aware')
-        value: datetime = value.astimezone(timezone.utc)
-        return value
+        return value.isoformat()
 
     @override
     def process_result_value(
-        self, value: datetime | None, dialect: Dialect
+        self, value: str | None, dialect: Dialect
     ) -> datetime | None:
         if value is None:
             return None
-        if value.tzinfo is None:
-            return value.replace(tzinfo=timezone.utc)
-        return value.astimezone(timezone.utc)
+        return datetime.fromisoformat(value).replace(tzinfo=timezone.utc)
 
 
 class BaseSQLModel(DeclarativeBase, AsyncAttrs):
@@ -85,11 +80,12 @@ class BaseSQLModel(DeclarativeBase, AsyncAttrs):
     uuid: Mapped[UUID] = mapped_column(primary_key=True, nullable=False)
     """The model's UUID; its primary key."""
 
-    __abstract__: bool = True
-    __type_annotation_map__: dict = {
-        timedelta: _TimedeltaAsMilliseconds,
+    type_annotation_map: dict = {
         datetime: _DatetimeAsUTC,
+        timedelta: _TimedeltaAsMilliseconds,
     }
+
+    __abstract__: bool = True
 
     def __eq__(self, other: object) -> bool:
         """Compare this object for equality.
