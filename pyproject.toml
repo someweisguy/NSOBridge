@@ -62,7 +62,6 @@ ignore = [
   "D213",   # Multi-line docstring summary should start at the first line
   "LOG",    # TODO: Remove this. Logging.
   "UP",     # TODO: Remove this. Type keyword.
-  "DTZ",    # TODO: Remove this. Datetime errors.
   "RUF012", # Mutable default value for class attribute - conflicts with SQLAlchemy.
   "BLE001", # Catch blind Exception.
 ]
