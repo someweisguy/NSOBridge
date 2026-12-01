@@ -1,7 +1,7 @@
 """FastAPI routes associated with Bouts."""
 
 import random
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from http import HTTPStatus
 from typing import TYPE_CHECKING, Annotated, Final
 from uuid import uuid4
@@ -108,7 +108,7 @@ async def delete_bout(session: GetAsyncSession, bout: GetBout) -> None:
 
 @router.put('/clock', response_model=BoutSchema)
 async def update_bout_clock(bout: GetBout, updates: UpdateBoutClockSchema) -> BaseBout:
-    now: datetime = datetime.now()
+    now: datetime = datetime.now(timezone.utc)
     if updates.is_running is not None and bout.clock.is_running() != updates.is_running:
         if updates.is_running:
             bout.clock.start(now)
@@ -117,7 +117,7 @@ async def update_bout_clock(bout: GetBout, updates: UpdateBoutClockSchema) -> Ba
         flag_dirty(bout)  # Clock has no association with Bout
     if updates.remaining is not None:
         if bout.clock.is_running():
-            bout.clock.start_timestamp = datetime.now()
+            bout.clock.start_timestamp = datetime.now(timezone.utc)
         remaining_timedelta = timedelta(milliseconds=updates.remaining)
         if bout.clock.alarm is not None:
             remaining_timedelta = bout.clock.alarm - remaining_timedelta

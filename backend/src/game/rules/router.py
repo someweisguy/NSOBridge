@@ -1,6 +1,6 @@
 """FastAPI routes associated with Rules."""
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Annotated, Final
 
 from core.db import CacheAPIRoute
@@ -32,28 +32,28 @@ async def get_ruleset(bout: GetBout) -> Ruleset:
 @router.post('/beginPeriod', response_model=BoutSchema)
 async def begin_period(bout: GetBout) -> BaseBout:
     """Begin the period of the specified Bout."""
-    bout.begin_period(datetime.now())
+    bout.begin_period(datetime.now(timezone.utc))
     return bout
 
 
 @router.post('/endPeriod', response_model=BoutSchema)
 async def end_period(bout: GetBout) -> BaseBout:
     """End the period of the specified Bout."""
-    bout.end_period(datetime.now())
+    bout.end_period(datetime.now(timezone.utc))
     return bout
 
 
 @router.post('/startJam', response_model=BoutSchema)
 async def start_jam(bout: GetBout) -> BaseBout:
     """Start the next Jam of the specified Bout."""
-    bout.start_jam(datetime.now())
+    bout.start_jam(datetime.now(timezone.utc))
     return bout
 
 
 @router.post('/stopJam', response_model=BoutSchema)
 async def stop_jam(bout: GetBout) -> BaseBout:
     """Stop the active Jam of the specified Bout."""
-    bout.stop_jam(datetime.now())
+    bout.stop_jam(datetime.now(timezone.utc))
     return bout
 
 
@@ -65,7 +65,7 @@ async def start_timeout(
     is_review: Annotated[bool, Body(alias='isReview')] = False,
 ) -> BaseBout:
     """Start a new Timeout in the specified Bout."""
-    bout.start_timeout(datetime.now())
+    bout.start_timeout(datetime.now(timezone.utc))
     timeout: Timeout | None = bout.get_last_timeout()
     if timeout is not None:
         timeout.is_review = is_review
@@ -77,7 +77,7 @@ async def start_timeout(
 @router.post(path='/stopTimeout', response_model=BoutSchema)
 async def stop_timeout(bout: GetBout) -> BaseBout:
     """Stop the active Timeout in the specified Bout."""
-    bout.stop_timeout(datetime.now())
+    bout.stop_timeout(datetime.now(timezone.utc))
     return bout
 
 
@@ -88,7 +88,7 @@ async def add_trip(
 ) -> BaseBout:
     """Add a Trip for the specified Team of the specified Jam."""
     bout: BaseBout = team.bout
-    bout.add_trip(team, datetime.now(), passes)
+    bout.add_trip(team, datetime.now(timezone.utc), passes)
     return bout
 
 
@@ -99,7 +99,7 @@ async def set_lead(
 ) -> BaseBout:
     """Set Lead for the specified Team of the specified Jam."""
     bout: BaseBout = team.bout
-    bout.add_lead(team, datetime.now(), lead)
+    bout.add_lead(team, datetime.now(timezone.utc), lead)
     return bout
 
 
@@ -110,7 +110,7 @@ async def set_lost(
 ) -> BaseBout:
     """Set Lost for the specified Team of the specified Jam."""
     bout: BaseBout = team.bout
-    bout.add_lost(team, datetime.now(), lost)
+    bout.add_lost(team, datetime.now(timezone.utc), lost)
     return bout
 
 
@@ -121,7 +121,7 @@ async def set_star_pass(
 ) -> BaseBout:
     """Set a Star Pass for the specified Team of the specified Jam."""
     bout: BaseBout = team.bout
-    bout.add_star_pass(team, datetime.now(), star_pass)
+    bout.add_star_pass(team, datetime.now(timezone.utc), star_pass)
     return bout
 
 

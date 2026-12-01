@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Annotated, Any, Literal, TypeAlias
 
 from fastapi import Depends, Request
@@ -84,7 +84,7 @@ def _take_snapshot(
 
 @event.listens_for(Session, 'before_flush')
 def _handle_before_flush(session: Session, flush_context: Any, _) -> None:
-    now: datetime = datetime.now()
+    now: datetime = datetime.now(timezone.utc)
 
     # Defer snapshots of new objects until after flush
     new_models: list[BaseSQLModel] = [
@@ -104,7 +104,7 @@ def _handle_before_flush(session: Session, flush_context: Any, _) -> None:
 
 @event.listens_for(Session, 'after_flush')
 def _handle_after_flush(session: Session, flush_context: Any) -> None:
-    now: datetime = datetime.now()
+    now: datetime = datetime.now(timezone.utc)
 
     # Collect the mutated models for client cache updates
     cache: set[BaseSQLModel] = session.info.setdefault('cache', set())

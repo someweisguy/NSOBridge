@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from abc import abstractmethod
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import override
 from uuid import uuid4
 
@@ -145,7 +145,7 @@ class AbstractOneShotModel(TimeableModel):
     @override
     def get_duration(self, timestamp: datetime | None = None) -> timedelta:
         if timestamp is None:
-            timestamp = datetime.now()
+            timestamp = datetime.now(timezone.utc)
         if self.start_timestamp is None:
             return timedelta(seconds=0)
         elif self.stop_timestamp is not None:
@@ -218,7 +218,7 @@ class Clock(TimeableModel):
     @override
     def get_duration(self, timestamp: datetime | None = None) -> timedelta:
         if timestamp is None:
-            timestamp = datetime.now()
+            timestamp = datetime.now(timezone.utc)
         if self.start_timestamp is None:
             return self.elapsed
         if timestamp < self.start_timestamp:
