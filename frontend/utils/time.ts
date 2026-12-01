@@ -74,7 +74,7 @@ export const computeMilliseconds = (
   alarm: number | null = null,
   serverOffset = 0,
 ) => {
-  const nowMillis = Date.now();
+  const nowMillis = new Date().getTime();
   const startMillis =
     startTimestamp == null ? nowMillis : new Date(startTimestamp).getTime();
   const stopMillis =
