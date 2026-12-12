@@ -144,26 +144,22 @@ export default function BoutClock({
       )}
 
       <Collapse expanded={showBoutEvent} w="100%">
-        <Stack justify="start" align="stretch" gap="0">
-          <Divider mx="0.5rem" />
-          <Group
-            justify="center"
-            align="center"
-            p="xs"
-            // TODO: set background color according to Bout State
-          >
-            <Text ta="center">
-              {boutEvent != null && eventNames[boutEvent]}
-            </Text>
-            {boutEventStartTimestamp != null && (
-              <ClockView
-                startTimestamp={boutEventStartTimestamp}
-                textOverride={(ms) => (ms < 0 ? "0" : undefined)}
-                options={{ showFractionalSeconds: false, negativeSign: "" }}
-              />
-            )}
-          </Group>
-        </Stack>
+        <Divider mx="0.5rem" />
+        <Group
+          justify="center"
+          align="center"
+          p="xs"
+          // TODO: set background color according to Bout State
+        >
+          <Text ta="center">{boutEvent != null && eventNames[boutEvent]}</Text>
+          {boutEventStartTimestamp != null && (
+            <ClockView
+              startTimestamp={boutEventStartTimestamp}
+              textOverride={(ms) => (ms < 0 ? "0" : undefined)}
+              options={{ showFractionalSeconds: false, negativeSign: "" }}
+            />
+          )}
+        </Group>
       </Collapse>
     </Stack>
   );
