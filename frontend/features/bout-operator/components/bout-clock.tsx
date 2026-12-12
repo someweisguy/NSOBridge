@@ -95,8 +95,6 @@ export default function BoutClock({
     jamStopReason !== undefined &&
     jamDuration !== undefined;
 
-  const boutIsStopped = ["pregame", "halftime"].includes(boutEvent ?? "");
-
   return (
     <Stack justify="center" align="stretch" gap="0" {...props}>
       {hasLoaded ? (
@@ -159,9 +157,9 @@ export default function BoutClock({
             </Text>
             {boutEventStartTimestamp != null && (
               <ClockView
-                startTimestamp={boutIsStopped ? null : boutEventStartTimestamp}
-                stopTimestamp={boutIsStopped ? boutEventStartTimestamp : null}
-                options={{ showFractionalSeconds: false }}
+                startTimestamp={boutEventStartTimestamp}
+                textOverride={(ms) => (ms < 0 ? "0" : undefined)}
+                options={{ showFractionalSeconds: false, negativeSign: "" }}
               />
             )}
           </Group>
