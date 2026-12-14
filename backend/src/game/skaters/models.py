@@ -17,10 +17,14 @@ class Skater(CacheableSQLModel):
     """Represent a singular Skater in roller derby."""
 
     _team_uuid: Mapped[UUID] = mapped_column(ForeignKey('teams.uuid'))
+    _person_uuid: Mapped[UUID | None] = mapped_column(
+        ForeignKey('people.uuid'), default=None
+    )
 
     num: Mapped[str] = mapped_column()
     name: Mapped[str] = mapped_column()
-    pronouns: Mapped[str] = mapped_column()  # TODO: Implement pronouns
+    is_captain: Mapped[bool] = mapped_column(default=False)
+    pronouns: Mapped[str] = mapped_column(default='')
 
     team: Mapped[Team] = relationship(
         cascade=CASCADE_OTHER,
@@ -31,19 +35,19 @@ class Skater(CacheableSQLModel):
     __tablename__: str = 'skaters'
     __table_args__: tuple[Constraint, ...] = (UniqueConstraint('_team_uuid', 'num'),)
 
-    def __init__(self, name: str, number: str) -> None:
+    def __init__(self, name: str, number: str | float) -> None:
         """Initialize a Skater.
 
         Args:
             name (str): The roller derby name of this Skater. This should not be the
             legal name of this Skater.
-            number (str): The number of this skater. This value is represented as a
-            `str` because Skater number are allowed to include characters and because
-            numbers with leading zeroes should be considered distinct from numbers
-            without leading zeroes, e.g. `007 != 7`.
+            number (str | float): The number of this skater. This value is represented
+            as a `str` because Skater number are allowed to include alphanumeric
+            characters and because numbers with leading zeroes should be considered
+            distinct from numbers without leading zeroes, e.g. `007 != 7`.
 
         """
-        super().__init__(name=name, number=number)
+        super().__init__(name=name, number=str(number))
 
     @override
     def get_parents(self) -> tuple[BaseSQLModel, ...]:
