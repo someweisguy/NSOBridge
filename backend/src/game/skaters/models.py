@@ -24,6 +24,7 @@ class Skater(CacheableSQLModel):
     num: Mapped[str] = mapped_column()
     name: Mapped[str] = mapped_column()
     is_captain: Mapped[bool] = mapped_column(default=False)
+    is_skating: Mapped[bool] = mapped_column(default=True)
     pronouns: Mapped[str] = mapped_column(default='')
 
     team: Mapped[Team] = relationship(
@@ -35,13 +36,13 @@ class Skater(CacheableSQLModel):
     __tablename__: str = 'skaters'
     __table_args__: tuple[Constraint, ...] = (UniqueConstraint('_team_uuid', 'num'),)
 
-    def __init__(self, name: str, number: str | float) -> None:
+    def __init__(self, name: str, number: str) -> None:
         """Initialize a Skater.
 
         Args:
-            name (str): The roller derby name of this Skater. This should not be the
-            legal name of this Skater.
-            number (str | float): The number of this skater. This value is represented
+            name (str): The roller derby name of this Skater. This should be the name
+            which the Skater skates as, which is frequently not the Skater's legal name.
+            number (str): The number of this skater. This value is represented
             as a `str` because Skater number are allowed to include alphanumeric
             characters and because numbers with leading zeroes should be considered
             distinct from numbers without leading zeroes, e.g. `007 != 7`.
