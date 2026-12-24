@@ -6,11 +6,23 @@ from typing import TYPE_CHECKING, override
 from uuid import UUID  # noqa: TC003
 
 from core.db import CASCADE_OTHER, BaseSQLModel, CacheableSQLModel
-from sqlalchemy import Constraint, ForeignKey, UniqueConstraint
+from sqlalchemy import Column, Constraint, ForeignKey, Table, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 if TYPE_CHECKING:
     from game.bouts.models import Team
+    from game.jams.models import Jam
+    from sqlalchemy.sql.base import ReadOnlyColumnCollection
+
+
+lineup_table: Table[ReadOnlyColumnCollection[str, Column[UUID]]] = Table(
+    'lineups',
+    BaseSQLModel.metadata,
+    Column('_jam_uuid', ForeignKey('jams.uuid'), primary_key=True),
+    Column('_skater_uuid', ForeignKey('skaters.uuid'), primary_key=True),
+)
+"""An association table which allows a many-to-many relationship between Skaters and 
+Jams."""
 
 
 class Skater(CacheableSQLModel):
@@ -18,7 +30,8 @@ class Skater(CacheableSQLModel):
 
     _team_uuid: Mapped[UUID] = mapped_column(ForeignKey('teams.uuid'))
     _person_uuid: Mapped[UUID | None] = mapped_column(
-        ForeignKey('people.uuid'), default=None
+        # ForeignKey('people.uuid'),  # TODO: Add `people` table
+        default=None
     )
 
     num: Mapped[str] = mapped_column()
@@ -31,6 +44,9 @@ class Skater(CacheableSQLModel):
         cascade=CASCADE_OTHER,
         lazy='selectin',
         foreign_keys=[_team_uuid],
+    )
+    jams: Mapped[list[Jam]] = relationship(
+        secondary=lineup_table, back_populates='skaters'
     )
 
     __tablename__: str = 'skaters'

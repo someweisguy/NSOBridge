@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 
 from core.db import CASCADE_CHILD, CASCADE_OTHER, BaseSQLModel, CacheableSQLModel
 from game.models import AbstractOneShotModel
+from game.skaters.models import Skater, lineup_table
 from sqlalchemy import (
     CheckConstraint,
     Constraint,
@@ -56,6 +57,9 @@ class Jam(AbstractOneShotModel, CacheableSQLModel):
         cascade=CASCADE_CHILD,
         lazy='selectin',
         order_by='TeamJam.team_num',
+    )
+    skaters: Mapped[list[Skater]] = relationship(
+        secondary=lineup_table, back_populates='jams'
     )
 
     __tablename__: str = 'jams'
