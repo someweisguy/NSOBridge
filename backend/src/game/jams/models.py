@@ -59,7 +59,9 @@ class Jam(AbstractOneShotModel, CacheableSQLModel):
         order_by='TeamJam.team_num',
     )
     skaters: Mapped[list[Skater]] = relationship(
-        secondary=lineup_table, back_populates='jams'
+        back_populates='jams',
+        lazy='selectin',
+        secondary=lineup_table,
     )
 
     __tablename__: str = 'jams'

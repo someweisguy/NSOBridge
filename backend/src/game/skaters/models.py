@@ -47,7 +47,9 @@ class Skater(CacheableSQLModel):
         foreign_keys=[_team_uuid],
     )
     jams: Mapped[list[Jam]] = relationship(
-        secondary=lineup_table, back_populates='skaters'
+        back_populates='skaters',
+        lazy='selectin',
+        secondary=lineup_table,
     )
 
     __tablename__: str = 'skaters'
