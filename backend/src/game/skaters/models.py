@@ -40,6 +40,7 @@ class Skater(CacheableSQLModel):
     is_skating: Mapped[bool] = mapped_column(default=True)
     pronouns: Mapped[str] = mapped_column(default='')
 
+    # TODO: add Person relationship
     team: Mapped[Team] = relationship(
         cascade=CASCADE_OTHER,
         lazy='selectin',
