@@ -6,7 +6,14 @@ from typing import TYPE_CHECKING, override
 from uuid import UUID  # noqa: TC003
 
 from core.db import CASCADE_OTHER, BaseSQLModel, CacheableSQLModel
-from sqlalchemy import Column, Constraint, ForeignKey, Table, UniqueConstraint
+from sqlalchemy import (
+    Column,
+    Constraint,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Table,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 if TYPE_CHECKING:
@@ -25,10 +32,13 @@ lineup_table: Table[ReadOnlyColumnCollection[str, Column[UUID]]] = Table(
 Jams."""
 
 
-class Skater(CacheableSQLModel):
-    """Represent a singular Skater in roller derby."""
+class Participant(CacheableSQLModel):
+    """Represent a single participant in roller derby."""
 
-    _team_uuid: Mapped[UUID] = mapped_column(ForeignKey('teams.uuid'))
+    _bout_uuid: Mapped[UUID | None] = mapped_column(
+        ForeignKey('bouts.uuid'), nullable=False
+    )
+    _team_uuid: Mapped[UUID | None] = mapped_column()
     _person_uuid: Mapped[UUID | None] = mapped_column(
         # ForeignKey('people.uuid'),  # TODO: Add `people` table
         default=None
@@ -53,14 +63,20 @@ class Skater(CacheableSQLModel):
     )
 
     __tablename__: str = 'skaters'
-    __table_args__: tuple[Constraint, ...] = (UniqueConstraint('_team_uuid', 'num'),)
+    __table_args__: tuple[Constraint, ...] = (
+        ForeignKeyConstraint(
+            ['_bout_uuid', '_team_uuid'], ['teams.bout_uuid', 'teams.uuid']
+        ),
+        UniqueConstraint('_team_uuid', 'num'),
+    )
 
     def __init__(self, name: str, number: str) -> None:
-        """Initialize a Skater.
+        """Initialize a Participant.
 
         Args:
-            name (str): The roller derby name of this Skater. This should be the name
-            which the Skater skates as, which is frequently not the Skater's legal name.
+            name (str): The roller derby name of this Participant. This should be the
+            name which the Participant skates as, which is frequently not the
+            Participant's legal name.
             number (str): The number of this skater. This value is represented
             as a `str` because Skater number are allowed to include alphanumeric
             characters and because numbers with leading zeroes should be considered

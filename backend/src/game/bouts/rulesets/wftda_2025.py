@@ -8,10 +8,11 @@ from http import HTTPStatus
 from typing import TYPE_CHECKING, Any, final, override
 
 from fastapi import HTTPException
-from game.bouts.models import REQUIRED_NUM_TEAMS, BaseBout
-from game.jams.models import Jam, TeamJam, TripEvent
+from game.bouts.models import BaseBout
+from game.jams.models import Jam
 from game.rules.schemas import RulesetSchema
 from game.timeouts.models import Timeout
+from game.trips.models import Trip
 
 if TYPE_CHECKING:
     from game.bouts.models import Team
@@ -40,7 +41,7 @@ class Bout(BaseBout):
         for team in self.teams:
             team.timeouts_remaining = self.ruleset.num_timeouts
             team.reviews_remaining = self.ruleset.num_reviews
-        jam: Jam = Jam.create(0, 0, *[TeamJam.create(team) for team in self.teams])
+        jam: Jam = Jam(period=0, jam=0)
         self.jams.append(jam)
 
     @override
@@ -130,8 +131,9 @@ class Bout(BaseBout):
         jam: Jam | None = self.get_upcoming_jam()
         if jam is None:
             raise NotImplementedError()  # TODO: push a new Jam if this is None
-        if len(jam.team_jams) != REQUIRED_NUM_TEAMS:
-            raise RuntimeError(f'each Jam requires {REQUIRED_NUM_TEAMS} TeamJams')
+        # FIXME: check for two teams
+        # if len(jam.team_jams) != REQUIRED_NUM_TEAMS:
+        #     raise RuntimeError(f'each Jam requires {REQUIRED_NUM_TEAMS} TeamJams')
 
         logging.info(f'Starting {jam}')
 
@@ -142,8 +144,9 @@ class Bout(BaseBout):
 
         # Push a new Jam to allow users to prefetch it
         self.jams.append(
-            Jam.create(
-                jam.period, jam.num + 1, *[TeamJam.create(team) for team in self.teams]
+            Jam(
+                period=jam.period,
+                num=jam.num + 1,
             )
         )
 
@@ -163,12 +166,13 @@ class Bout(BaseBout):
         if self.ruleset.jam_duration - jam.get_duration() <= timedelta(seconds=4):
             jam.stop_reason = 'elapsed'
         else:
-            for team_jam in jam.team_jams:
-                if any(event.lead for event in team_jam.events) and not any(
-                    event.lost for event in team_jam.events
-                ):
-                    jam.stop_reason = 'called'
-                    break
+            pass  # FIXME: determine if jam was called
+            # for team_jam in jam.team_jams:
+            #     if any(event.lead for event in team_jam.events) and not any(
+            #         event.lost for event in team_jam.events
+            #     ):
+            #         jam.stop_reason = 'called'
+            #         break
 
     @override
     def start_timeout(self, timestamp: datetime) -> None:
@@ -225,16 +229,15 @@ class Bout(BaseBout):
     @override
     def add_trip(self, team: Team, timestamp: datetime, passes: int) -> None:
         jam: Jam = self.get_active_jam()
-        team_jam: TeamJam = jam.get_team_jam(team)
 
         logging.info(f'Adding {passes} passes to {team}')
 
-        is_initial: bool = team_jam.get_num_trips() == 0
+        is_initial: bool = False  # FIXME: handle adding trip
         is_overtime: bool = jam.period >= self.ruleset.num_periods
         if is_initial:
             logging.info(f'This is the initial pass for {team}')
 
-        event: TripEvent = TripEvent.create(timestamp, passes=passes)
+        event: Trip = Trip(timestamp=timestamp, passes=passes)
 
         # Automatically set lead on the first 4-point trip
         if not jam.lead_is_declared():
@@ -248,81 +251,52 @@ class Bout(BaseBout):
         if is_initial and not is_overtime:
             event.passes = 0
 
-        team_jam.events.append(event)
-
     @override
     def add_lead(self, team: Team, timestamp: datetime, lead: bool) -> None:
-        jam: Jam = self.get_active_jam()
-        team_jam: TeamJam = jam.get_team_jam(team)
-
         logging.info(f'{"Setting" if lead else "Unsetting"} lead for {team}')
 
         if lead:
-            # Add a new Trip Event in which lead is declared
-            if jam.lead_is_declared():
-                raise HTTPException(
-                    HTTPStatus.BAD_REQUEST, 'A lead jammer has already been declared'
-                )
-            event: TripEvent = TripEvent.create(timestamp, lead=lead)
-            team_jam.events.append(event)
-        else:
-            for event in team_jam.events:
-                if event.lead:
-                    break
-            event.lead = lead
-            if event.is_empty():
-                team_jam.events.remove(event)
+            pass
+            # FIXME: Handle lead
+            # # Add a new Trip Event in which lead is declared
+            # if jam.lead_is_declared():
+            #     raise HTTPException(
+            #         HTTPStatus.BAD_REQUEST, 'A lead jammer has already been declared'
+            #     )
+            # event: TripEvent = TripEvent.create(timestamp, lead=lead)
+            # team_jam.events.append(event)
 
     @override
     def add_lost(self, team: Team, timestamp: datetime, lost: bool) -> None:
-        jam: Jam = self.get_active_jam()
-        team_jam: TeamJam = jam.get_team_jam(team)
-
         logging.info(f'{"Setting" if lost else "Unsetting"} lost for {team}')
 
         if lost:
-            # Add a new Trip Event in which the Jammer has lost eligibility for lead
-            if any(event.lost for event in team_jam.events):
-                raise HTTPException(
-                    HTTPStatus.BAD_REQUEST,
-                    'This team has already lost lead eligibility',
-                )
-            event: TripEvent = TripEvent.create(timestamp, lost=lost)
-            team_jam.events.append(event)
-        else:
-            for event in team_jam.events:
-                if event.lost:
-                    break
-            event.lost = lost
-            if event.is_empty():
-                team_jam.events.remove(event)
+            pass
+            # FIXME: Handle lost lead
+            # # Add a new Trip Event in which the Jammer has lost eligibility for lead
+            # if any(event.lost for event in team_jam.events):
+            #     raise HTTPException(
+            #         HTTPStatus.BAD_REQUEST,
+            #         'This team has already lost lead eligibility',
+            #     )
+            # event: TripEvent = TripEvent.create(timestamp, lost=lost)
+            # team_jam.events.append(event)
 
     @override
     def add_star_pass(self, team: Team, timestamp: datetime, star_pass: bool) -> None:
-        jam: Jam = self.get_active_jam()
-        team_jam: TeamJam = jam.get_team_jam(team)
-
         logging.info(f'{"Setting" if star_pass else "Unsetting"} star pass {team}')
 
         if star_pass:
-            if any(event.star_pass for event in team_jam.events):
-                raise HTTPException(
-                    HTTPStatus.BAD_REQUEST,
-                    'This team has already completed a star pass in this Jam',
-                )
-            event: TripEvent = TripEvent.create(timestamp, star_pass=star_pass)
-            if not any(event.lost for event in team_jam.events):
-                event.lost = True  # Removing the star makes one ineligible for Lead
-            team_jam.events.append(event)
-        else:
-            for event in team_jam.events:
-                if event.star_pass:
-                    break
-            event.star_pass = star_pass
-            if event.lost:
-                event.lost = False  # Assume the Star Pass was the ineligibility event
-            if event.is_empty():
-                team_jam.events.remove(event)
+            pass  # FIXME: handle star passes
+            # if any(event.star_pass for event in team_jam.events):
+            #     raise HTTPException(
+            #         HTTPStatus.BAD_REQUEST,
+            #         'This team has already completed a star pass in this Jam',
+            #     )
+            # event: TripEvent = TripEvent.create(timestamp, star_pass=star_pass)
+            # if not any(event.lost for event in team_jam.events):
+            #     event.lost = True  # Removing the star makes one ineligible for Lead
+            # team_jam.events.append(event)
 
     @override
     def finalize(self) -> None:

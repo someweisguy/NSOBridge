@@ -11,7 +11,7 @@ from sqlalchemy import Result, Select, select
 from sqlalchemy.exc import NoResultFound
 from sqlalchemy.orm import selectinload
 
-from .models import Jam, TripEvent
+from .models import Jam
 
 
 async def get_jam(
@@ -48,25 +48,3 @@ async def get_jam(
 
 
 GetJam: TypeAlias = Annotated[Jam, Depends(get_jam)]
-
-
-async def get_trip_event(
-    user: GetUser,
-    uuid: Annotated[UUID, Query()],
-) -> TripEvent:
-    """Get a Trip Event."""
-    statement: Select[TripEvent] = select(TripEvent).where(TripEvent.uuid == uuid)
-    results: Result[TripEvent] = await user.session.execute(statement)
-
-    try:
-        trip_event: TripEvent = results.scalar_one()
-    except NoResultFound as e:
-        raise HTTPException(HTTPStatus.NOT_FOUND, 'Could not find TripEvent') from e
-
-    # Load the parent Jam from the database
-    await get_jam(user, trip_event.team_jam.jam.uuid)
-
-    return trip_event
-
-
-GetTripEvent: TypeAlias = Annotated[TripEvent, Depends(get_trip_event)]

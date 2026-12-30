@@ -2,10 +2,10 @@
 
 from core.app import ServerSchema, register_model
 
-from .models import Skater
+from .models import Participant
 
 
-@register_model(Skater)
+@register_model(Participant)
 class SkaterSchema(ServerSchema):
     """Represent a Skater as a JSON schema."""
 

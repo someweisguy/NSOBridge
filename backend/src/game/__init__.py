@@ -29,10 +29,10 @@ from .bouts import rulesets
 from .bouts.models import BaseBout, Team
 from .bouts.router import create_bout, router as bout_router
 from .jams.router import router as jam_router
+from .participants.router import router as skater_router
 from .rules.router import router as rules_router
 from .series.models import Series
 from .series.router import router as series_router
-from .skaters.router import router as skater_router
 from .timeouts.router import router as timeout_router
 
 routers: Final[tuple[APIRouter, ...]] = (

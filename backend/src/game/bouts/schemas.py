@@ -7,8 +7,8 @@ from uuid import UUID
 from core.app import ClientSchema, ServerSchema, register_model
 from game.bouts.models import BaseBout
 from game.jams.models import Jam
+from game.participants.schemas import SkaterSchema
 from game.schemas import ClockSchema
-from game.skaters.schemas import SkaterSchema
 from game.timeouts.models import Timeout
 from pydantic import Field, SkipValidation, computed_field
 

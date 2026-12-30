@@ -7,9 +7,8 @@ from typing import TYPE_CHECKING, Any, Final, final, override
 from uuid import UUID, uuid4
 
 from core.db import CASCADE_CHILD, CASCADE_OTHER, BaseSQLModel, CacheableSQLModel
-from game.jams.models import TeamJam
 from game.models import Clock
-from game.skaters.models import Skater
+from game.participants.models import Participant
 from game.timeouts.models import Timeout
 from sqlalchemy import Constraint, ForeignKey, UniqueConstraint, column
 from sqlalchemy.ext.hybrid import hybrid_property
@@ -177,7 +176,8 @@ class BaseBout(CacheableSQLModel, RulesetProtocol):
         else:
             return 'stopped'
 
-    def get_team_jam_score(self, team_jam: TeamJam) -> int:
+    # FIXME
+    def get_team_jam_score(self, team_jam) -> int:
         """Calculate the score in the desired TeamJam.
 
         This method may change depending on the ruleset of the owning Bout.
@@ -273,17 +273,11 @@ class Team(BaseSQLModel):
         lazy='selectin',
         foreign_keys=[bout_uuid],
     )
-    skaters: Mapped[list[Skater]] = relationship(
+    skaters: Mapped[list[Participant]] = relationship(
         back_populates='team',
         cascade=CASCADE_CHILD,
         lazy='selectin',
-        order_by=[Skater.num],
-    )
-    team_jams: Mapped[list[TeamJam]] = relationship(
-        back_populates='team',
-        cascade=CASCADE_CHILD,
-        lazy='selectin',
-        order_by=[TeamJam.period_num, TeamJam.jam_num],
+        order_by=[Participant.num],
     )
     timeouts: Mapped[list[Timeout]] = relationship(
         back_populates='_team',
@@ -331,12 +325,13 @@ class Team(BaseSQLModel):
 
         """
         bout_score: int = 0
-        try:  # TODO: remove try/except when calling undo/redo
-            if self.bout is not None:
-                for team_jam in self.team_jams:
-                    bout_score += self.bout.get_team_jam_score(team_jam)
-        except DetachedInstanceError:
-            pass
+        # FIXME: fix score calculation
+        # try:  # TODO: remove try/except when calling undo/redo
+        #     if self.bout is not None:
+        #         for team_jam in self.team_jams:
+        #             bout_score += self.bout.get_team_jam_score(team_jam)
+        # except DetachedInstanceError:
+        #     pass
         return bout_score
 
     @property
@@ -353,10 +348,11 @@ class Team(BaseSQLModel):
         try:  # TODO: remove try/except when calling undo/redo
             if self.bout is None:
                 return jam_score
-            for team_jam in reversed(self.team_jams):
-                if team_jam.jam.is_started():
-                    break
-            jam_score = self.bout.get_team_jam_score(team_jam)
+            # FIXME: fix score calculation
+            # for team_jam in reversed(self.team_jams):
+            #     if team_jam.jam.is_started():
+            #         break
+            # jam_score = self.bout.get_team_jam_score(team_jam)
         except DetachedInstanceError:
             pass
         return jam_score
