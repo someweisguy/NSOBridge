@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from game.rules.models import Ruleset
     from game.series.models import Series
     from game.timeouts.models import Timeout
-    from game.trips.models import TripEvent
+    from game.trip_events.models import TripEvent
 
 REQUIRED_NUM_TEAMS: Final[int] = 2
 """The minimum number of teams required to play a Bout."""

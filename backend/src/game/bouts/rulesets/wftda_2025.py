@@ -12,7 +12,7 @@ from game.bouts.models import BaseBout
 from game.jams.models import Jam
 from game.rules.schemas import RulesetSchema
 from game.timeouts.models import Timeout
-from game.trips.models import TripEvent
+from game.trip_events.models import TripEvent
 
 if TYPE_CHECKING:
     from game.bouts.models import Team

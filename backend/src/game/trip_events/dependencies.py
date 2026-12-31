@@ -6,7 +6,7 @@ from uuid import UUID
 
 from core.users import GetUser
 from fastapi import Depends, HTTPException, Query
-from game.trips.models import TripEvent
+from game.trip_events.models import TripEvent
 from sqlalchemy import Result, Select, select
 from sqlalchemy.exc import NoResultFound
 

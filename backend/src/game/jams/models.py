@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 
     from game.bouts.models import BaseBout, Team
     from game.participants.models import Participant
-    from game.trips.models import TripEvent
+    from game.trip_events.models import TripEvent
 
 
 class Jam(AbstractOneShotModel, CacheableSQLModel):
