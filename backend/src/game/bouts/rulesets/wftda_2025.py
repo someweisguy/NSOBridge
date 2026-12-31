@@ -12,7 +12,7 @@ from game.bouts.models import BaseBout
 from game.jams.models import Jam
 from game.rules.schemas import RulesetSchema
 from game.timeouts.models import Timeout
-from game.trips.models import Trip
+from game.trips.models import TripEvent
 
 if TYPE_CHECKING:
     from game.bouts.models import Team
@@ -237,7 +237,7 @@ class Bout(BaseBout):
         if is_initial:
             logging.info(f'This is the initial pass for {team}')
 
-        event: Trip = Trip(timestamp=timestamp, passes=passes)
+        event: TripEvent = TripEvent(timestamp=timestamp, passes=passes)
 
         # Automatically set lead on the first 4-point trip
         if not jam.lead_is_declared():

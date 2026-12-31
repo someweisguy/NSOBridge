@@ -7,11 +7,11 @@ from uuid import UUID, uuid4
 from core.db import CASCADE_OTHER, BaseSQLModel
 from game import BaseBout, Team
 from game.jams.models import Jam
-from sqlalchemy import CheckConstraint, Constraint, ForeignKeyConstraint
+from sqlalchemy import CheckConstraint, Constraint, ForeignKey, ForeignKeyConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 
-class Trip(BaseSQLModel):
+class TripEvent(BaseSQLModel):
     """Represent a TripEvent in a TeamJam.
 
     A TripEvent represents an event that takes place during a jammer's Trip in a Jam. It
@@ -24,7 +24,9 @@ class Trip(BaseSQLModel):
     eligibility.
     """
 
-    _bout_uuid: Mapped[UUID | None] = mapped_column(nullable=False)
+    _bout_uuid: Mapped[UUID | None] = mapped_column(
+        ForeignKey('bouts.uuid'), nullable=False
+    )
     _jam_uuid: Mapped[UUID | None] = mapped_column(nullable=False)
     _team_uuid: Mapped[UUID | None] = mapped_column(nullable=False)
 
@@ -35,7 +37,7 @@ class Trip(BaseSQLModel):
     star_pass: Mapped[bool] = mapped_column(default=False)
 
     bout: Mapped[BaseBout] = relationship(
-        # TODO: back_populates='trip_events',
+        back_populates='trip_events',
         cascade=CASCADE_OTHER,
         lazy='selectin',
         foreign_keys=[_bout_uuid],
@@ -57,10 +59,10 @@ class Trip(BaseSQLModel):
     __table_args__: tuple[Constraint, ...] = (
         # Use two composite foreign keys to ensure Bout and Jam come from the same Bout
         ForeignKeyConstraint(
-            ['_bout_uuid', '_jam_uuid'], ['jams.bout_uuid', 'jams.uuid']
+            ['_bout_uuid', '_jam_uuid'], ['jams._bout_uuid', 'jams.uuid']
         ),
         ForeignKeyConstraint(
-            ['_bout_uuid', '_team_uuid'], ['teams.bout_uuid', 'teams.uuid']
+            ['_bout_uuid', '_team_uuid'], ['teams._bout_uuid', 'teams.uuid']
         ),
         # Ensures that the record contains data
         CheckConstraint('passes = 0 OR (lead = 0 AND lost = 0 AND star_pass = 0)'),
@@ -92,7 +94,7 @@ class Trip(BaseSQLModel):
             this TripEvent. Defaults to False.
 
         """
-        return Trip(
+        return TripEvent(
             team_jam=None,
             uuid=uuid4(),  # Required when adding a new Trip
             timestamp=timestamp,

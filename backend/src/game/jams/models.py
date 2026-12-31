@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, override
+from uuid import UUID  # noqa: TC003 - define for SQLAlchemy
 
 from core.db import CASCADE_CHILD, CASCADE_OTHER, BaseSQLModel, CacheableSQLModel
+from game.lineups.models import lineup_table
 from game.models import AbstractOneShotModel
-from game.participants.models import Participant, lineup_table
 from sqlalchemy import (
     ForeignKey,
     Index,
@@ -24,10 +25,10 @@ from .types import StopReasonStr  # noqa: TC001 - Make SQLAlchemy happy
 
 if TYPE_CHECKING:
     from datetime import datetime
-    from uuid import UUID
 
     from game.bouts.models import BaseBout, Team
-    from game.trips.models import Trip
+    from game.participants.models import Participant
+    from game.trips.models import TripEvent
 
 
 class Jam(AbstractOneShotModel, CacheableSQLModel):
@@ -51,7 +52,7 @@ class Jam(AbstractOneShotModel, CacheableSQLModel):
         lazy='selectin',
         secondary=lineup_table,
     )
-    trip_events: Mapped[list[Trip]] = relationship(
+    trip_events: Mapped[list[TripEvent]] = relationship(
         # TODO: back_populates='jam',
         cascade=CASCADE_CHILD,
         lazy='selectin',

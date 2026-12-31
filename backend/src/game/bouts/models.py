@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from game.jams.models import Jam
     from game.rules.models import Ruleset
     from game.series.models import Series
+    from game.trips.models import TripEvent
 
 REQUIRED_NUM_TEAMS: Final[int] = 2
 """The minimum number of teams required to play a Bout."""
@@ -76,6 +77,12 @@ class BaseBout(CacheableSQLModel, RulesetProtocol):
         cascade=CASCADE_CHILD,
         lazy='selectin',
         order_by=[column('num')],
+    )
+    trip_events: Mapped[list[TripEvent]] = relationship(
+        back_populates='bout',
+        cascade=CASCADE_CHILD,
+        lazy='selectin',
+        order_by=[column('timestamp')],
     )
 
     __tablename__: str = 'bouts'
@@ -255,7 +262,7 @@ class Team(BaseSQLModel):
     data like a team's score offset.
     """
 
-    bout_uuid: Mapped[UUID] = mapped_column(ForeignKey('bouts.uuid'), nullable=False)
+    _bout_uuid: Mapped[UUID] = mapped_column(ForeignKey('bouts.uuid'), nullable=False)
 
     num: Mapped[int] = mapped_column(default=0)
 
@@ -271,7 +278,7 @@ class Team(BaseSQLModel):
         back_populates='teams',
         cascade=CASCADE_OTHER,
         lazy='selectin',
-        foreign_keys=[bout_uuid],
+        foreign_keys=[_bout_uuid],
     )
     skaters: Mapped[list[Participant]] = relationship(
         back_populates='team',
@@ -287,7 +294,7 @@ class Team(BaseSQLModel):
     )
 
     __tablename__: str = 'teams'
-    __table_args__: tuple[Constraint, ...] = (UniqueConstraint('bout_uuid', 'num'),)
+    __table_args__: tuple[Constraint, ...] = (UniqueConstraint('_bout_uuid', 'num'),)
 
     @classmethod
     def create(cls, name: str, num: int) -> Team:

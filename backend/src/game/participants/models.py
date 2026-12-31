@@ -6,12 +6,11 @@ from typing import TYPE_CHECKING, override
 from uuid import UUID  # noqa: TC003
 
 from core.db import CASCADE_OTHER, BaseSQLModel, CacheableSQLModel
+from game.lineups.models import lineup_table
 from sqlalchemy import (
-    Column,
     Constraint,
     ForeignKey,
     ForeignKeyConstraint,
-    Table,
     UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -19,17 +18,6 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 if TYPE_CHECKING:
     from game.bouts.models import Team
     from game.jams.models import Jam
-    from sqlalchemy.sql.base import ReadOnlyColumnCollection
-
-
-lineup_table: Table[ReadOnlyColumnCollection[str, Column[UUID]]] = Table(
-    'lineups',
-    BaseSQLModel.metadata,
-    Column('_jam_uuid', ForeignKey('jams.uuid'), primary_key=True),
-    Column('_skater_uuid', ForeignKey('skaters.uuid'), primary_key=True),
-)
-"""An association table which allows a many-to-many relationship between Skaters and 
-Jams."""
 
 
 class Participant(CacheableSQLModel):
@@ -62,10 +50,10 @@ class Participant(CacheableSQLModel):
         secondary=lineup_table,
     )
 
-    __tablename__: str = 'skaters'
+    __tablename__: str = 'participants'
     __table_args__: tuple[Constraint, ...] = (
         ForeignKeyConstraint(
-            ['_bout_uuid', '_team_uuid'], ['teams.bout_uuid', 'teams.uuid']
+            ['_bout_uuid', '_team_uuid'], ['teams._bout_uuid', 'teams.uuid']
         ),
         UniqueConstraint('_team_uuid', 'num'),
     )

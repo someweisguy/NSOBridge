@@ -6,7 +6,7 @@ from uuid import UUID
 
 from core.users import GetUser
 from fastapi import Depends, HTTPException, Query
-from game.trips.models import Trip
+from game.trips.models import TripEvent
 from sqlalchemy import Result, Select, select
 from sqlalchemy.exc import NoResultFound
 
@@ -14,13 +14,13 @@ from sqlalchemy.exc import NoResultFound
 async def get_trip_event(
     user: GetUser,
     uuid: Annotated[UUID, Query()],
-) -> Trip:
+) -> TripEvent:
     """Get a Trip Event."""
-    statement: Select[Trip] = select(Trip).where(Trip.uuid == uuid)
-    results: Result[Trip] = await user.session.execute(statement)
+    statement: Select[TripEvent] = select(TripEvent).where(TripEvent.uuid == uuid)
+    results: Result[TripEvent] = await user.session.execute(statement)
 
     try:
-        trip_event: Trip = results.scalar_one()
+        trip_event: TripEvent = results.scalar_one()
     except NoResultFound as e:
         raise HTTPException(HTTPStatus.NOT_FOUND, 'Could not find TripEvent') from e
 
@@ -30,4 +30,4 @@ async def get_trip_event(
     return trip_event
 
 
-GetTripEvent: TypeAlias = Annotated[Trip, Depends(get_trip_event)]
+GetTripEvent: TypeAlias = Annotated[TripEvent, Depends(get_trip_event)]
