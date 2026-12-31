@@ -53,9 +53,10 @@ class Jam(AbstractOneShotModel, CacheableSQLModel):
         secondary=lineup_table,
     )
     trip_events: Mapped[list[TripEvent]] = relationship(
-        # TODO: back_populates='jam',
+        back_populates='jam',
         cascade=CASCADE_CHILD,
         lazy='selectin',
+        overlaps='trip_events',
     )
 
     __tablename__: str = 'jams'

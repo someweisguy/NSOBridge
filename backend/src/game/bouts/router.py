@@ -13,6 +13,7 @@ from game.bouts.dependencies import GetTeam
 from game.rules.models import Ruleset
 from game.rules.schemas import RulesetSchema
 from game.series.dependencies import GetSeries
+from game.teams.schemas import UpdateTeamSchema
 from sqlalchemy.orm.attributes import flag_dirty
 
 from .constants import RANDOM_TEAM_NAMES
@@ -22,7 +23,6 @@ from .schemas import (
     BoutSchema,
     UpdateBoutClockSchema,
     UpdateBoutSchema,
-    UpdateTeamSchema,
 )
 
 if TYPE_CHECKING:

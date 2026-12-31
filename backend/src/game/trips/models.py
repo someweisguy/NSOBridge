@@ -41,12 +41,14 @@ class TripEvent(BaseSQLModel):
         cascade=CASCADE_OTHER,
         lazy='selectin',
         foreign_keys=[_bout_uuid],
+        overlaps='trip_events',
     )
     jam: Mapped[Jam] = relationship(
         # TODO: back_populates='trip_events',
         cascade=CASCADE_OTHER,
         lazy='selectin',
         foreign_keys=[_jam_uuid],
+        overlaps='trip_events',
     )
     team: Mapped[Team] = relationship(
         # TODO: back_populates='trip_events',

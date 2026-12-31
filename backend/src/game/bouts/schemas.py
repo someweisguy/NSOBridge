@@ -7,29 +7,12 @@ from uuid import UUID
 from core.app import ClientSchema, ServerSchema, register_model
 from game.bouts.models import BaseBout
 from game.jams.models import Jam
-from game.participants.schemas import SkaterSchema
 from game.schemas import ClockSchema
+from game.teams.schemas import TeamSchema
 from game.timeouts.models import Timeout
 from pydantic import Field, SkipValidation, computed_field
 
 from .types import BoutStateStr
-
-
-class TeamSchema(ServerSchema):
-    """Represent a Team as a JSON schema."""
-
-    uuid: UUID
-    bout_uuid: UUID
-
-    name: str
-    league: str
-    mnemonic: str
-    bout_score: int
-    jam_score: int
-    timeouts_remaining: int
-    reviews_remaining: int
-    score_offset: int
-    skaters: list[SkaterSchema]
 
 
 class UpdateBoutClockSchema(ClientSchema):
@@ -44,17 +27,6 @@ class UpdateBoutSchema(ClientSchema):
 
     time_to_derby_timestamp: datetime | None = None
     # TODO: ruleset
-
-
-class UpdateTeamSchema(ClientSchema):
-    """Update a Team."""
-
-    name: str | None = None
-    league: str | None = None
-    mnemonic: str | None = None
-    timeouts_remaining: int | None = None
-    reviews_remaining: int | None = None
-    score_offset: int | None = None
 
 
 @register_model(BaseBout)
